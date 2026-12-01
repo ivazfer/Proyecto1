@@ -4,20 +4,28 @@
   changed_when: false
   failed_when: cloudinit.rc not in [0, 2]
 
-- name: Actualizar el sistema
+- name: Actualizar la caché de apt
   ansible.builtin.apt:
     update_cache: true
+    cache_valid_time: 3600
+    lock_timeout: 600
+
+# Desactivado por defecto: tarda mucho (kernel nuevo, mirror lento).
+# Para actualizar: ansible-playbook site.yaml -e actualizar_sistema=true
+- name: Actualizar el sistema
+  ansible.builtin.apt:
     upgrade: true
     lock_timeout: 600
+  when: actualizar_sistema | default(false) | bool
 
 - name: Instalar paquetes comunes
   ansible.builtin.apt:
-    name: "{{ item }}"
+    name:
+      - curl
+      - nano
+      - mariadb-client
     state: present
-  loop:
-    - curl
-    - nano
-    - mariadb-client
+    lock_timeout: 600
 
 - name: Permitir escuchar en la IP de datos aunque aún no esté levantada
   ansible.posix.sysctl:
